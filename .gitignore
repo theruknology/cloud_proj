@@ -1,0 +1,38 @@
+# Local environments and Python caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Generated experiment outputs, traces, plots, and run logs
+/results/
+*.log
+*.trace.jsonl
+*.png
+*.mp4
+
+# Explainer-video build project and generated assets
+/video/
+
+# Local datasets, course material, and exported project guides
+/data/
+/misc/
+/*.html
+*.pdf
+*.pptx
+
+# Keep a single root project overview; omit other Markdown notes and drafts
+**/*.md
+!/README.md
+
+# Local credentials and machine-specific settings
+.env
+.env.*
+!.env.example
+.neon_dsn

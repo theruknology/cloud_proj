@@ -1,0 +1,19 @@
+# Adds network distance between the workers and Postgres. Used with the main file:
+#
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.delay.yml DB_DELAY_MS=5 docker compose up -d
+#
+# Workers reach the database through a relay that delays each direction by DB_DELAY_MS.
+services:
+  dbproxy:
+    image: durable-runtime:dev
+    command: python -m durable.delay_proxy --listen 5432 --target postgres:5432 --delay-ms ${DB_DELAY_MS:-0}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  worker:
+    environment:
+      DURABLE_DSN: postgresql://postgres:durable@dbproxy:5432/durable
+    depends_on:
+      dbproxy:
+        condition: service_started

@@ -1,0 +1,17 @@
+# Runs the workers against a database that is somewhere else (a managed cloud Postgres).
+#
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.external.yml EXTERNAL_DSN=postgresql://... docker compose up -d
+#
+# The local Postgres is not started. EXTERNAL_DSN holds a password: keep it out of files that are shared.
+services:
+  postgres:
+    profiles: ["local-db"]
+
+  init:
+    environment:
+      DURABLE_DSN: ${EXTERNAL_DSN:-}
+    depends_on: !reset null
+
+  worker:
+    environment:
+      DURABLE_DSN: ${EXTERNAL_DSN:-}

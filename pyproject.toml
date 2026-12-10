@@ -1,0 +1,11 @@
+[project]
+name = "durable"
+version = "0.1.0"
+description = "A small durable workflow runtime, built to study recovery strategies"
+requires-python = ">=3.11"
+dependencies = ["psycopg[binary]>=3.2"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["docker: starts real containers; needs Docker running (deselect with -m 'not docker')"]

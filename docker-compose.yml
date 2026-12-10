@@ -1,0 +1,60 @@
+# The whole system on one machine: Postgres, the mock outside service, and workers.
+#
+#   docker compose up -d --build --scale worker=3
+#   docker compose down -v
+#
+# Each worker container stands in for one cloud machine.
+name: durable
+
+x-app: &app
+  image: durable-runtime:dev     # built once, by the init service below
+  user: "${DURABLE_UID:-0}:${DURABLE_GID:-0}"
+  environment:
+    DURABLE_DSN: postgresql://postgres:durable@postgres:5432/durable
+    MOCK_URL: http://mock:8080
+    DURABLE_TRACE_DIR: ${TRACE_DIR:-}      # empty = no tracing
+    DURABLE_FENCING: ${FENCING:-1}
+  volumes:
+    - ${TRACE_HOST_DIR:-/tmp/durable-trace}:/trace
+
+services:
+  postgres:
+    image: postgres:16
+    # off = a commit returns before its data is on disk (faster, and what "group commit" buys)
+    command: postgres -c synchronous_commit=${SYNC_COMMIT:-on}
+    environment:
+      POSTGRES_PASSWORD: durable
+      POSTGRES_DB: durable
+    ports:
+      - "${PG_PORT:-55432}:5432"   # so tests and the benchmark harness can reach it from the host
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d durable"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  init:          # runs once: creates the tables, then exits
+    <<: *app
+    build: .
+    command: python -m durable.admin init
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  mock:
+    <<: *app
+    command: python -m durable.mock_service --port 8080 ${MOCK_FLAGS:-}
+    ports:
+      - "${MOCK_PORT:-58080}:8080"
+
+  worker:
+    <<: *app
+    command: >
+      python -m durable.worker
+      --module workloads.order --module workloads.chain --module workloads.pipeline
+      --lease ${LEASE:-10} --poll 0.2 --window ${ADAPTIVE_WINDOW:-120}
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      mock:
+        condition: service_started

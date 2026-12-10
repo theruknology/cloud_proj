@@ -1,0 +1,7 @@
+.venv
+.git
+misc
+tests
+**/__pycache__
+*.html
+*.md

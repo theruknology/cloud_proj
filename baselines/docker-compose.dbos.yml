@@ -1,0 +1,58 @@
+# DBOS workers on the same Postgres image and the same mock service as our runtime.
+name: durable-dbos
+
+x-app: &app
+  image: durable-dbos:dev
+  user: "${DURABLE_UID:-0}:${DURABLE_GID:-0}"
+  environment:
+    DBOS_URL: postgresql://postgres:durable@postgres:5432/durable
+    MOCK_URL: http://mock:8080
+    TRACE_DIR: ${TRACE_DIR:-}
+    HOME: /tmp
+  volumes:
+    - ${TRACE_HOST_DIR:-/tmp/durable-dbos-trace}:/trace
+
+services:
+  postgres:
+    image: postgres:16
+    command: postgres -c synchronous_commit=on
+    environment:
+      POSTGRES_PASSWORD: durable
+      POSTGRES_DB: durable
+    ports:
+      - "${PG_PORT:-55436}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d durable"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  migrate:       # runs once: lets DBOS create its tables, then exits
+    <<: *app
+    build:
+      context: ..
+      dockerfile: baselines/Dockerfile.dbos
+    command: python -m baselines.dbos_app migrate
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  mock:
+    <<: *app
+    command: python -m durable.mock_service --port 8080
+    ports:
+      - "${MOCK_PORT:-58084}:8080"
+
+  worker:
+    <<: *app
+    command: python -m baselines.dbos_app worker
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      mock:
+        condition: service_started
+
+  submit:        # started by the harness with `run`, never by `up`
+    <<: *app
+    profiles: ["tools"]
+    entrypoint: ["python", "-m", "baselines.dbos_app", "submit"]

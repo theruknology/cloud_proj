@@ -1,0 +1,4 @@
+psycopg[binary]>=3.2
+pytest>=8
+pixeltable-pgserver>=0.7
+matplotlib>=3.8

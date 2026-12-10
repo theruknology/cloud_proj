@@ -1,0 +1,9 @@
+# The comparison system: DBOS Transact (open source), running the same workloads.
+FROM python:3.12-slim
+ENV PYTHONUNBUFFERED=1
+WORKDIR /app
+RUN pip install --no-cache-dir "psycopg[binary]>=3.2" "dbos==3.7.0"
+COPY durable/ durable/
+COPY workloads/ workloads/
+COPY baselines/ baselines/
+CMD ["python", "-m", "baselines.dbos_app", "worker"]
