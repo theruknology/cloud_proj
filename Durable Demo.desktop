@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Durable Workflow Demo
+Comment=Open the local durable workflow recovery dashboard
+Exec=/home/theruknology/Desktop/cloud_proj/.venv/bin/python /home/theruknology/Desktop/cloud_proj/demo/launch.py
+Path=/home/theruknology/Desktop/cloud_proj
+Icon=utilities-system-monitor
+Terminal=false
+Categories=Development;Education;
+StartupNotify=false

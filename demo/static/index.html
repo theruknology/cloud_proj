@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Durable Workflow Runtime // Live Recovery</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-block">
+      <div class="brand-mark" aria-hidden="true">DWR<span>//</span></div>
+      <div>
+        <div class="brand-name">DURABLE WORKFLOW RUNTIME</div>
+        <div class="brand-sub">CS G527 · FAULT-TOLERANT EXECUTION / ADAPTIVE RECOVERY</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="host-stamp"><span class="tiny-cross">+</span> DOCKER TESTBED<br><span>6 WORKER CONTAINERS / SINGLE HOST</span></div>
+      <div id="mode-badge" class="mode-badge offline"><span class="status-square"></span><span id="mode-text">OFFLINE</span></div>
+      <button id="fullscreen-button" class="icon-button" type="button" title="Toggle fullscreen" aria-label="Toggle fullscreen">[ &nbsp; ]</button>
+    </div>
+  </header>
+
+  <nav class="tabbar" aria-label="Dashboard views">
+    <button class="tab active" id="tab-demo" type="button" role="tab" aria-selected="true" aria-controls="demo-controls">01 / 30-SECOND DEMO</button>
+    <button class="tab" id="tab-lab" type="button" role="tab" aria-selected="false" aria-controls="lab-controls">02 / STRATEGY LAB</button>
+    <div class="tabbar-code">RUNTIME.STATUS <span id="phase-code">BOOT</span></div>
+  </nav>
+
+  <main>
+    <section class="command-deck" aria-label="Scenario controls">
+      <div class="command-status">
+        <div class="section-kicker">CONTROL CHANNEL / <span id="view-name">GUIDED FAILURE</span></div>
+        <div id="status-message" class="status-message">Connecting to local controller…</div>
+        <div id="replay-note" class="replay-note" hidden>REPLAY: recorded real execution telemetry. No container is being modified.</div>
+      </div>
+      <div id="demo-controls" class="control-group" role="tabpanel" aria-labelledby="tab-demo">
+        <div class="fixed-config"><span>CHAIN_30</span><span>ADAPTIVE</span><span>CRASH@09</span><span>LEASE_2S</span></div>
+        <button id="replay-button" class="button secondary" type="button" disabled>REPLAY VERIFIED RUN</button>
+        <button id="reset-button" class="button secondary" type="button">STOP / RESET</button>
+        <button id="run-demo-button" class="button primary" type="button" disabled><span>RUN RECOVERY DEMO</span><b>→</b></button>
+      </div>
+      <div id="lab-controls" class="control-group lab-controls" role="tabpanel" aria-labelledby="tab-lab" hidden>
+        <label>STRATEGY
+          <select id="strategy-select">
+            <option value="adaptive">Adaptive</option>
+            <option value="every_step">Every step</option>
+            <option value="every_k:4">Every 4 steps</option>
+            <option value="restart">Restart</option>
+          </select>
+        </label>
+        <label>FAILURE
+          <select id="failure-select">
+            <option value="crash">Crash / SIGKILL</option>
+            <option value="freeze">Freeze / pause 3s</option>
+          </select>
+        </label>
+        <label>INJECT WHEN
+          <select id="step-select" aria-label="Inject failure at step">
+            <option value="2">Step 02 starts</option>
+            <option value="3">Step 03 starts</option>
+            <option value="4">Step 04 starts</option>
+            <option value="5">Step 05 starts</option>
+            <option value="6" selected>Step 06 starts</option>
+            <option value="7">Step 07 starts</option>
+            <option value="8">Step 08 starts</option>
+            <option value="9">Step 09 starts</option>
+            <option value="10">Step 10 starts</option>
+            <option value="11">Step 11 starts</option>
+          </select>
+        </label>
+        <label>DB ROUND TRIP
+          <select id="delay-select">
+            <option value="0">Local</option>
+            <option value="5">+10 ms</option>
+          </select>
+        </label>
+        <button id="compare-button" class="button secondary" type="button" disabled>COMPARE ALL</button>
+        <button id="run-lab-button" class="button primary" type="button" disabled><span>RUN LAB</span><b>→</b></button>
+        <button id="lab-reset-button" class="button compact secondary" type="button">RESET</button>
+      </div>
+    </section>
+
+    <div id="error-banner" class="error-banner" role="alert" hidden></div>
+
+    <section class="primary-grid">
+      <div class="panel topology-panel">
+        <div class="panel-heading">
+          <div><span class="index">01</span> CLUSTER TOPOLOGY</div>
+          <div class="panel-meta"><span class="live-dot"></span><span id="topology-mode">REAL CONTAINER STATE</span></div>
+        </div>
+        <svg id="topology" viewBox="0 0 920 410" role="img" aria-label="Six workflow workers connected to PostgreSQL and the demo fault controller"></svg>
+        <div class="topology-footer">
+          <span><i class="legend-line solid"></i> DATABASE / LEASE CHANNEL</span>
+          <span><i class="legend-line dashed"></i> FAULT CONTROL</span>
+          <span><i class="legend-box red"></i> OWNER / FAILURE</span>
+          <span>COORDINATOR: NONE — WORKERS COORDINATE THROUGH POSTGRESQL</span>
+        </div>
+      </div>
+
+      <aside class="right-stack">
+        <section class="panel ownership-panel">
+          <div class="panel-heading"><div><span class="index">02</span> OWNERSHIP / LEASE</div><span id="workflow-status" class="status-tag">IDLE</span></div>
+          <div class="ownership-grid">
+            <div class="data-field wide"><label>ACTIVE OWNER</label><strong id="owner-value">—</strong></div>
+            <div class="data-field"><label>FENCING EPOCH</label><strong id="epoch-value">00</strong></div>
+            <div class="data-field"><label>LEASE WINDOW</label><strong id="lease-value">—</strong></div>
+            <div class="data-field"><label>JOURNAL ROWS</label><strong id="journal-value">00</strong></div>
+            <div class="data-field"><label>TAKEOVERS</label><strong id="takeover-value">00</strong></div>
+          </div>
+        </section>
+
+        <section class="panel policy-panel">
+          <div class="panel-heading"><div><span class="index">03</span> ADAPTIVE CHECKPOINT POLICY</div><span class="formula">τ* = √(2δM)</span></div>
+          <div class="policy-grid">
+            <div class="policy-value"><label>SAVE COST / δ</label><strong id="save-cost-value">—</strong><span>MEASURED FROM WRITES</span></div>
+            <div class="policy-value"><label>FAILURE GAP / M</label><strong id="mtbf-value">—</strong><span>OBSERVED TAKEOVERS</span></div>
+            <div class="policy-value"><label>TARGET / τ*</label><strong id="target-value">—</strong><span>SECONDS OF WORK</span></div>
+            <div class="policy-value"><label>UNSAVED WORK</label><strong id="unsaved-value">—</strong><span>CURRENT ATTEMPT</span></div>
+          </div>
+        </section>
+
+        <section class="panel events-panel">
+          <div class="panel-heading"><div><span class="index">04</span> EVENT BUS</div><span class="panel-meta">WORKER JSONL + CHAOS</span></div>
+          <div id="event-list" class="event-list"><div class="empty-event">Awaiting runtime events<span>…</span></div></div>
+        </section>
+      </aside>
+    </section>
+
+    <section class="panel workflow-panel">
+      <div class="panel-heading">
+        <div><span class="index">05</span> WORKFLOW / <span id="workflow-id">NO ACTIVE RUN</span></div>
+        <div class="step-legend">
+          <span><i class="step-key pending"></i>PENDING</span><span><i class="step-key active"></i>ACTIVE</span><span><i class="step-key unsaved"></i>UNSAVED</span><span><i class="step-key durable"></i>JOURNALED</span><span><i class="step-key replayed"></i>REPLAYED</span><span><i class="step-key interrupted"></i>INTERRUPTED</span>
+        </div>
+      </div>
+      <div class="workflow-body">
+        <div class="track-wrap">
+          <div class="track-labels"><span id="track-strategy">STRATEGY / —</span><span id="track-progress">00 / 00 STEPS EXECUTED</span></div>
+          <div id="step-track" class="step-track" aria-label="Workflow step progress"></div>
+          <div class="track-axis"><span>01 / START</span><span id="track-mid">COMPUTE CHAIN</span><span id="track-end">30 / COMMIT</span></div>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric"><label>COMPLETION</label><strong id="metric-completion">—</strong></div>
+          <div class="metric"><label>RECOVERY</label><strong id="metric-recovery">—</strong></div>
+          <div class="metric"><label>JOURNAL SAVES</label><strong id="metric-saves">—</strong></div>
+          <div class="metric"><label>REPLAYED</label><strong id="metric-replayed">—</strong></div>
+          <div class="metric"><label>REPEATED</label><strong id="metric-repeated">—</strong></div>
+          <div class="metric"><label>SAVED RE-EXEC</label><strong id="metric-saved-reexec">—</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="comparison-panel" class="panel comparison-panel" hidden>
+      <div class="panel-heading"><div><span class="index">06</span> SEQUENTIAL STRATEGY COMPARISON</div><span class="panel-meta">SAME WORKLOAD / SAME FAILURE POINT / FRESH STACK PER RUN</span></div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>STRATEGY</th><th>STATE</th><th>COMPLETION</th><th>RECOVERY</th><th>SAVES</th><th>AVG SAVE</th><th>REPLAYED</th><th>REPEATED</th><th>WASTED WORK</th></tr></thead>
+          <tbody id="comparison-body"></tbody>
+        </table>
+      </div>
+      <p class="study-note">Illustrative single runs. Report conclusions use repeated controlled experiments.</p>
+    </section>
+  </main>
+
+  <footer><span>DWR.LOCAL / 127.0.0.1</span><span id="recording-stamp">NO VERIFIED RECORDING</span><span>POSTGRESQL IS THE DURABLE SOURCE OF TRUTH</span></footer>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>

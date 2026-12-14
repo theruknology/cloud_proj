@@ -36,3 +36,4 @@ htmlcov/
 .env.*
 !.env.example
 .neon_dsn
+demo/recordings/verified-run.json
